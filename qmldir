@@ -1,0 +1,52 @@
+singleton Theme 1.0 Theme.qml
+singleton Sys 1.0 Sys.qml
+singleton GameMode 1.0 GameMode.qml
+singleton Winman 1.0 Winman.qml
+singleton Ui 1.0 Ui.qml
+singleton Settings 1.0 Settings.qml
+singleton Legal 1.0 Legal.qml
+singleton SysInfo 1.0 SysInfo.qml
+
+Glass 1.0 Glass.qml
+Bar 1.0 Bar.qml
+Dock 1.0 Dock.qml
+Launcher 1.0 Launcher.qml
+ControlCenter 1.0 ControlCenter.qml
+FpsOverlay 1.0 FpsOverlay.qml
+
+Chip 1.0 Chip.qml
+WsPip 1.0 WsPip.qml
+CcTile 1.0 CcTile.qml
+CcSlider 1.0 CcSlider.qml
+FootBtn 1.0 FootBtn.qml
+FpsLine 1.0 FpsLine.qml
+Osd 1.0 Osd.qml
+WinBtn 1.0 WinBtn.qml
+WinControls 1.0 WinControls.qml
+WinMenu 1.0 WinMenu.qml
+MenuRow 1.0 MenuRow.qml
+DockSep 1.0 DockSep.qml
+DockSlot 1.0 DockSlot.qml
+CalendarPop 1.0 CalendarPop.qml
+AboutPanel 1.0 AboutPanel.qml
+BarBtn 1.0 BarBtn.qml
+InfoRow 1.0 InfoRow.qml
+Shortcuts 1.0 Shortcuts.qml
+Overview 1.0 Overview.qml
+NetPanel 1.0 NetPanel.qml
+NetRow 1.0 NetRow.qml
+ClipPanel 1.0 ClipPanel.qml
+TimerTile 1.0 TimerTile.qml
+PowerMenu 1.0 PowerMenu.qml
+NotesPanel 1.0 NotesPanel.qml
+ProcPanel 1.0 ProcPanel.qml
+EmojiPanel 1.0 EmojiPanel.qml
+WeatherPanel 1.0 WeatherPanel.qml
+singleton Notifs 1.0 Notifs.qml
+NotifPopups 1.0 NotifPopups.qml
+NotifCenter 1.0 NotifCenter.qml
+AudioPanel 1.0 AudioPanel.qml
+DockMenu 1.0 DockMenu.qml
+Welcome 1.0 Welcome.qml
+SetRow 1.0 SetRow.qml
+SettingsApp 1.0 SettingsApp.qml
