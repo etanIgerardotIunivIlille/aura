@@ -59,7 +59,7 @@ couleur, écran de verrouillage, menu d'alimentation, aide-mémoire des raccourc
 Testé sur **CachyOS** avec **Hyprland 0.57** et **Quickshell 0.3**.
 
 ```sh
-git clone https://github.com/<ton-compte>/aura.git
+git clone https://github.com/etanIgerardotIunivIlille/aura.git
 cd aura
 chmod +x install.sh
 ./install.sh
