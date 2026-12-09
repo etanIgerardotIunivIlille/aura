@@ -47,6 +47,26 @@ de son côté.
 Rien à demander : la licence t'y autorise. Garde les mentions de copyright,
 signale tes modifications, et publie ta version sous la même licence.
 
+## Publier une version
+
+```sh
+./version.sh 8.2
+```
+
+Le script met à jour `Legal.qml`, `ControlCenter.qml` et le badge du README,
+puis rappelle ce qui reste : l'entrée dans `CHANGELOG.md`, le lint, le commit
+et le tag.
+
+```sh
+./lint.sh
+git add -A && git commit -m "Aura 8.2"
+git tag -a v8.2 -m "Aura 8.2"
+git push && git push --tags
+```
+
+Le tag poussé, la release se crée sur GitHub depuis l'onglet **Releases**, en
+reprenant l'entrée du CHANGELOG.
+
 ## Contact
 
 etangerardot900@gmail.com

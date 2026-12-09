@@ -8,9 +8,12 @@ Barre, dock, lanceur, notifications, panneaux de réglages — construits à la 
 par-dessus [Hyprland](https://hyprland.org) avec
 [Quickshell](https://quickshell.org).
 
-![Version](https://img.shields.io/badge/version-8.0-5e9eff)
+![Version](https://img.shields.io/badge/version-8.1-5e9eff)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-5e9eff)
 ![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%C2%B7%20Wayland-111)
+
+<img src="docs/screenshots/bureau.png" width="900"
+     alt="Le bureau Aura au repos : en haut une barre sombre arrondie avec les cinq espaces de travail à gauche, l'heure au centre, et les puces d'état à droite ; en bas un dock flottant de quatre icônes ; fond d'écran de triangles bleus et turquoise">
 
 </div>
 
@@ -22,8 +25,16 @@ Aura n'est pas un thème posé sur un bureau existant. C'est le bureau : chaque
 élément à l'écran est écrit en QML et parle directement au système.
 
 La barre lit les vrais espaces de travail d'Hyprland. Le dock liste les vraies
-fenêtres ouvertes. Le lanceur ouvre les vraies applications installées. Les
-notifications passent par le service D-Bus standard, pas par un démon externe.
+fenêtres ouvertes. Le lanceur ouvre les vraies applications installées. Aura
+s'enregistre lui-même comme serveur de notifications sur le bus D-Bus, et les
+affiche dans son propre langage visuel.
+
+`mako` reste installé, non pas comme démon principal, mais comme filet : si le
+service d'Aura ne démarre pas, `start.sh` le relance, et les notifications
+continuent d'arriver au lieu de disparaître en silence. Les deux ne tournent
+jamais ensemble — `start.sh` arrête `mako` avant de lancer Aura et ne le
+remet qu'à la sortie, et l'installeur désactive son service utilisateur.
+Paramètres → Notifications indique lequel des deux est actif.
 
 L'identité visuelle tient en un fichier, `Glass.qml` : une teinte très diluée,
 deux lignes de lumière sur les bords, un grain, une ombre. Tout le reste s'y
@@ -54,6 +65,33 @@ Bluetooth, sélecteur de périphérique audio, presse-papier, notes, emoji, moni
 de processus, prévision météo, captures et enregistrement d'écran, pipette de
 couleur, écran de verrouillage, menu d'alimentation, aide-mémoire des raccourcis.
 
+<table>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/lanceur.png"
+     alt="Le lanceur ouvert au centre de l'écran : le champ de recherche contient « 20 km en miles » et le résultat affiché dessous indique 12.427 miles, avec la mention Entrée pour copier">
+<p align="center"><sub>Le lanceur convertit les unités, hors ligne</sub></p>
+</td>
+<td width="50%">
+<img src="docs/screenshots/parametres.png"
+     alt="L'application Paramètres : colonne de dix catégories à gauche, section Apparence ouverte à droite avec les interrupteurs Thème clair et Masquer le dock, le choix de taille du dock, les cinq couleurs d'accent et les vignettes de fond d'écran">
+<p align="center"><sub>Les Paramètres, section Apparence</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/notifications.png"
+     alt="Le centre de notifications ouvert à droite de l'écran, par-dessus un gestionnaire de fichiers : trois notifications de captures d'écran enregistrées, avec l'heure et le chemin du fichier">
+<p align="center"><sub>Le centre de notifications</sub></p>
+</td>
+<td width="50%" valign="middle">
+<img src="docs/screenshots/dock.png"
+     alt="Gros plan sur le dock : quatre icônes dont deux agrandies par le passage de la souris, avec un point sous les applications ouvertes">
+<p align="center"><sub>Le dock, icônes agrandies au survol</sub></p>
+</td>
+</tr>
+</table>
+
 ## Installation
 
 Testé sur **CachyOS** avec **Hyprland 0.57** et **Quickshell 0.3**.
@@ -75,19 +113,60 @@ Puis, dans la session Hyprland :
 ~/.config/quickshell/aura-shell/start.sh --restart
 ```
 
+### Mettre à jour
+
+Une fois le dépôt cloné, les versions suivantes se récupèrent sans rien
+retélécharger :
+
+```sh
+cd aura
+git pull
+./install.sh
+~/.config/quickshell/aura-shell/start.sh --restart
+```
+
+Tes réglages et tes raccourcis personnels survivent — voir
+[Configuration](#configuration).
+
 ### Dépendances
 
-Installées automatiquement par `install.sh` sur Arch et dérivés.
+Sur Arch et dérivés, `install.sh` installe tout ce tableau. `quickshell` n'étant
+pas dans les dépôts officiels, il est traité à part — voir ci-dessus.
+
+**Nécessaires au fonctionnement**
 
 | Rôle | Paquets |
 |---|---|
-| Base | `hyprland` `quickshell` `qt6-declarative` |
-| Son | `pipewire` `wireplumber` `pavucontrol` |
-| Écran | `brightnessctl` `hyprsunset` `hypridle` `hyprlock` |
-| Réseau | `networkmanager` `bluez` `bluez-utils` `blueman` |
-| Captures | `grim` `slurp` `wf-recorder` `hyprpicker` |
-| Divers | `wl-clipboard` `cliphist` `libnotify` `playerctl` `curl` `jq` |
-| Optionnel | `power-profiles-daemon` `swww` `pacman-contrib` |
+| Compositeur et moteur | `hyprland` `quickshell` `qt6-base` `qt6-declarative` `qt6-wayland` |
+| Intégration bureau | `xdg-desktop-portal-hyprland` |
+| Polices | `ttf-jetbrains-mono-nerd` `inter-font` |
+| Son | `pipewire` `wireplumber` |
+| Écran et session | `brightnessctl` `hypridle` `hyprlock` `hyprsunset` |
+| Réseau | `networkmanager` `bluez` `bluez-utils` |
+| Presse-papier | `wl-clipboard` `cliphist` |
+| Notifications | `libnotify` `mako` |
+| Terminal par défaut | `foot` |
+
+**Utiles, mais Aura fonctionne sans**
+
+Chacun ne désactive que sa propre fonction ; rien d'autre ne casse.
+
+| Paquet | Ce qu'on perd sans lui |
+|---|---|
+| `grim` `slurp` | Les captures d'écran |
+| `wf-recorder` | L'enregistrement de l'écran |
+| `hyprpicker` | La pipette de couleur |
+| `playerctl` | Les commandes du lecteur en cours |
+| `curl` | La météo |
+| `swww` | Le changement de fond d'écran |
+| `power-profiles-daemon` | Les profils d'alimentation |
+| `pacman-contrib` | La puce des mises à jour en attente |
+| `pavucontrol` `blueman` | Les réglages audio et Bluetooth avancés |
+
+**Lancés par des raccourcis, jamais installés**
+
+`btop` (`Super + Maj + T`) et `nm-connection-editor` (`Super + Maj + I`) sont
+appelés s'ils existent. Installe-les si tu veux ces deux raccourcis.
 
 ## Raccourcis
 
@@ -164,6 +243,46 @@ Aura tourne sur une machine à deux cœurs avec un graphique intégré. Le **mod
 léger** s'active tout seul en dessous de quatre cœurs et éteint ce qui coûte
 cher à dessiner : grain, ombres, halo, magnification du dock. Il se force dans
 les deux sens depuis Paramètres → Performance, ou avec `Super + Ctrl + L`.
+
+## Limites connues
+
+Aura est développé et utilisé sur une seule configuration. Ce qui suit n'est
+pas une liste de défauts connus, mais une liste honnête de ce qui n'a jamais
+été vérifié ailleurs.
+
+**Testé** — CachyOS, Hyprland 0.57, Quickshell 0.3, Qt 6.9, un écran unique en
+1366 × 768, carte graphique AMD intégrée, deux cœurs.
+
+**Jamais vérifié**
+
+- Les autres distributions. L'installeur gère Arch et ses dérivés ; la branche
+  Fedora installe les paquets mais ne sait pas obtenir Quickshell.
+- Le multi-écran. La barre et le dock sont déclarés une fois, sans `Variants`
+  sur les écrans : avec deux moniteurs, leur comportement est inconnu.
+- Les écrans à haute densité et la mise à l'échelle. Les tailles sont en
+  pixels, sans facteur d'échelle.
+- Les résolutions très larges ou très hautes. La barre s'adapte à trois paliers
+  de largeur, calibrés sur un écran de 1366 pixels.
+- Les claviers non AZERTY pour les raccourcis de bureaux.
+- Les autres compositeurs. Aura dépend de l'IPC d'Hyprland et ne fonctionnera
+  pas sur Sway ou River.
+
+**Connu et assumé**
+
+- Un seul fichier QML invalide empêche tout le shell de démarrer. C'est la
+  nature de QML ; `lint.sh` et la vérification de l'installeur existent pour
+  cette raison.
+- Les réglages de l'apparence des fenêtres passent par `hyprctl` et ne
+  survivent pas à un `hyprctl reload`.
+- L'historique des notifications vit en mémoire : il est vidé si le shell
+  redémarre.
+
+**Signaler un bogue utilement**
+
+Ouvre une issue avec la distribution, la sortie de `hyprctl version` et de
+`quickshell --version`, ce que tu faisais, et les dernières lignes de
+`~/.cache/aura-shell.log`. Si l'interface ne démarre plus, la sortie de
+`./lint.sh` vaut tous les paragraphes.
 
 ## Licence
 

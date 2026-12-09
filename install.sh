@@ -11,6 +11,29 @@ say()  { printf "%s▸%s %s\n" "$BLUE" "$OFF" "$1"; }
 ok()   { printf "%s✓%s %s\n" "$GREEN" "$OFF" "$1"; }
 warn() { printf "%s!%s %s\n" "$PURPLE" "$OFF" "$1"; }
 
+# ask "question" "o"|"n"  -> 0 si oui, 1 si non.
+# Hors terminal (pipe, CI, session automatisée), on ne devine pas :
+# on applique la valeur par défaut et on le dit.
+ask() {
+    local q="$1" def="${2:-n}" ans=""
+    if [ ! -t 0 ]; then
+        warn "Entrée non interactive : réponse par défaut « $def » pour « $q »"
+        [ "$def" = "o" ]
+        return
+    fi
+    if [ "$def" = "o" ]; then
+        read -rp "  $q [O/n] " ans || ans=""
+        ans=${ans:-o}
+    else
+        read -rp "  $q [o/N] " ans || ans=""
+        ans=${ans:-n}
+    fi
+    case "$ans" in
+        o|O|y|Y|oui|OUI|yes|YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 printf "\n%s%s  AURA SHELL%s %s— installation%s\n\n" "$BOLD" "$PURPLE" "$OFF" "$DIM" "$OFF"
 
 if command -v pacman >/dev/null 2>&1; then
@@ -28,8 +51,7 @@ ok "Distribution détectée : $DISTRO"
 FREE=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
 if [ "${FREE:-99}" -lt 8 ]; then
     warn "Seulement ${FREE} Go libres sur /. Libère de la place avant de continuer."
-    read -rp "  Continuer quand même ? [o/N] " a
-    [ "$a" = "o" ] || exit 1
+    ask "Continuer quand même ?" n || exit 1
 else
     ok "Espace disque : ${FREE} Go libres"
 fi
@@ -42,58 +64,106 @@ if [ "$LIGHT" = 1 ]; then
     warn "Machine modeste détectée ($CORES cœurs) : profil léger appliqué"
 fi
 
-PKGS_COMMON="hyprland pipewire wireplumber brightnessctl networkmanager wl-clipboard mako grim slurp libnotify playerctl hyprsunset hyprpicker hypridle pavucontrol bluez bluez-utils blueman cliphist curl wf-recorder power-profiles-daemon swww jq pacman-contrib"
+PKGS_COMMON=(
+    hyprland pipewire wireplumber brightnessctl networkmanager wl-clipboard
+    mako grim slurp libnotify playerctl hyprsunset hyprpicker hypridle
+    pavucontrol bluez bluez-utils blueman cliphist curl wf-recorder
+    power-profiles-daemon swww pacman-contrib
+)
 
 if [ "$DISTRO" = arch ]; then
     say "Installation des paquets (sudo requis)…"
-    sudo pacman -S --needed --noconfirm $PKGS_COMMON hyprlock xdg-desktop-portal-hyprland \
+    sudo pacman -S --needed --noconfirm "${PKGS_COMMON[@]}" hyprlock xdg-desktop-portal-hyprland \
         qt6-base qt6-declarative qt6-wayland ttf-jetbrains-mono-nerd inter-font foot
 
     if ! command -v quickshell >/dev/null 2>&1 && ! sudo pacman -S --needed --noconfirm quickshell 2>/dev/null; then
         say "Quickshell n'est pas dans les dépôts officiels de cette distribution."
+        echo
 
-        if ! grep -q "chaotic-aur" /etc/pacman.conf 2>/dev/null; then
-            if [ "$LIGHT" = 1 ]; then
-                warn "Sur $CORES cœurs, compiler Quickshell prendrait plus d'une heure."
-                say "Ajout du dépôt binaire Chaotic-AUR (fortement conseillé ici)."
-                DO_CHAOTIC=o
-            else
-                read -rp "  Ajouter le dépôt binaire Chaotic-AUR (évite de compiler) ? [O/n] " DO_CHAOTIC
-                DO_CHAOTIC=${DO_CHAOTIC:-o}
-            fi
-            if [ "$DO_CHAOTIC" = "o" ] || [ "$DO_CHAOTIC" = "O" ]; then
-                sudo pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com \
-                  && sudo pacman-key --lsign-key 3056513887B78AEB \
-                  && sudo pacman -U --noconfirm \
-                      'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
-                      'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst' \
-                  && printf '\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n' \
-                      | sudo tee -a /etc/pacman.conf >/dev/null \
-                  && sudo pacman -Sy \
-                  && ok "Chaotic-AUR actif" \
-                  || warn "Chaotic-AUR indisponible — retour à la compilation"
-            fi
+        if grep -q "chaotic-aur" /etc/pacman.conf 2>/dev/null; then
+            ok "Chaotic-AUR déjà configuré sur cette machine"
         else
-            ok "Chaotic-AUR déjà configuré"
+            warn "Deux façons de l'obtenir :"
+            echo "    1. Ajouter Chaotic-AUR, un dépôt binaire tiers. Cela importe"
+            echo "       une clé de signature et ajoute une source de paquets"
+            echo "       compilés par des tiers à ton système, pour toujours."
+            echo "    2. Compiler depuis l'AUR. Rien n'est ajouté à ton système,"
+            if [ "$LIGHT" = 1 ]; then
+            echo "       mais sur $CORES cœurs cela peut dépasser une heure."
+            else
+            echo "       mais cela prend du temps et de l'espace disque."
+            fi
+            echo
+
+            if ask "Ajouter le dépôt tiers Chaotic-AUR ?" n; then
+                CHAOTIC_OK=1
+                sudo pacman-key --recv-key 3056513887B78AEB \
+                    --keyserver keyserver.ubuntu.com || CHAOTIC_OK=0
+                [ "$CHAOTIC_OK" = 1 ] && { sudo pacman-key --lsign-key 3056513887B78AEB \
+                    || CHAOTIC_OK=0; }
+                [ "$CHAOTIC_OK" = 1 ] && { sudo pacman -U --noconfirm \
+                    'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+                    'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst' \
+                    || CHAOTIC_OK=0; }
+                # Le fichier pacman.conf n'est modifié qu'en dernier, une fois
+                # la clé et le miroir en place : pas de source de paquets
+                # déclarée vers un dépôt qu'on ne saurait pas vérifier.
+                if [ "$CHAOTIC_OK" = 1 ] && ! grep -q "chaotic-aur" /etc/pacman.conf; then
+                    printf '\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n' \
+                        | sudo tee -a /etc/pacman.conf >/dev/null || CHAOTIC_OK=0
+                fi
+                if [ "$CHAOTIC_OK" = 1 ] && sudo pacman -Sy; then
+                    ok "Chaotic-AUR actif"
+                else
+                    warn "Chaotic-AUR n'a pas pu être configuré entièrement."
+                    warn "Vérifie /etc/pacman.conf avant de relancer. On continue sans."
+                fi
+            else
+                ok "Chaotic-AUR non ajouté : ton système reste inchangé"
+            fi
         fi
 
         if ! sudo pacman -S --needed --noconfirm quickshell 2>/dev/null; then
-            say "Pas de paquet binaire : compilation depuis l'AUR (sois patient)."
+            echo
+            say "Quickshell doit donc être compilé depuis l'AUR."
+            if [ "$LIGHT" = 1 ]; then
+                warn "Sur $CORES cœurs, compte plus d'une heure."
+            fi
+            if ! ask "Lancer la compilation maintenant ?" o; then
+                echo
+                warn "Installation interrompue : Quickshell est indispensable."
+                warn "Rien n'a été modifié dans ta configuration Hyprland."
+                echo
+                say "Pour l'installer toi-même, au choix :"
+                echo "    paru -S quickshell"
+                echo "    yay -S quickshell"
+                echo "    https://quickshell.org/docs/guide/install"
+                echo
+                say "Puis relance ./install.sh"
+                exit 1
+            fi
             if command -v paru >/dev/null 2>&1;  then AUR=paru
             elif command -v yay >/dev/null 2>&1; then AUR=yay
             else
+                say "Aucun assistant AUR trouvé : installation de paru."
                 sudo pacman -S --needed --noconfirm base-devel git
                 tmp=$(mktemp -d); git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru"
                 (cd "$tmp/paru" && makepkg -si --noconfirm)
                 AUR=paru
             fi
-            $AUR -S --needed quickshell
+            if ! $AUR -S --needed quickshell; then
+                echo
+                warn "La compilation de Quickshell a échoué."
+                warn "Rien n'a été modifié dans ta configuration Hyprland."
+                say "Voir https://quickshell.org/docs/guide/install"
+                exit 1
+            fi
         fi
     fi
     ok "Quickshell installé"
 else
     say "Installation des paquets (sudo requis)…"
-    sudo dnf install -y $PKGS_COMMON qt6-qtbase qt6-qtdeclarative qt6-qtwayland \
+    sudo dnf install -y "${PKGS_COMMON[@]}" qt6-qtbase qt6-qtdeclarative qt6-qtwayland \
         jetbrains-mono-fonts rsms-inter-fonts foot
     warn "Quickshell n'est pas packagé pour Fedora : compilation depuis les sources."
     warn "Voir https://quickshell.org/docs/guide/install"
@@ -114,8 +184,12 @@ if [ -f "$OLDJSON" ] && [ ! -f "$USERCFG/settings.json" ]; then
 fi
 if [ -f "$USERCFG/settings.json" ]; then
     cp "$USERCFG/settings.json" "$USERCFG/settings.json.bak-$(date +%Y%m%d-%H%M%S)"
-    ls -1t "$USERCFG"/settings.json.bak-* 2>/dev/null | tail -n +6 | \
-        while read -r old; do rm -f "$old"; done
+    backups=( "$USERCFG"/settings.json.bak-* )
+    if [ "${#backups[@]}" -gt 5 ]; then
+        for old in "${backups[@]:0:$(( ${#backups[@]} - 5 ))}"; do
+            [ -f "$old" ] && rm -f "$old"
+        done
+    fi
     ok "Réglages conservés ($USERCFG/settings.json)"
 fi
 
@@ -266,9 +340,11 @@ UNIT
 
 if command -v systemctl >/dev/null 2>&1; then
     systemctl --user daemon-reload 2>/dev/null || true
-    systemctl --user enable aura-shell.service 2>/dev/null \
-        && ok "Service utilisateur activé (filet de sécurité)" \
-        || warn "Service systemd non activé : aura.lua reste la voie principale"
+    if systemctl --user enable aura-shell.service 2>/dev/null; then
+        ok "Service utilisateur activé (filet de sécurité)"
+    else
+        warn "Service systemd non activé : aura.lua reste la voie principale"
+    fi
 fi
 ok "Fichiers QML copiés"
 

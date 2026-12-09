@@ -412,7 +412,7 @@ PanelWindow {
                 spacing: 7
 
                 Text {
-                    text: "Aura 8.0"
+                    text: "Aura 8.1"
                     font.family: Theme.font; font.pixelSize: 10
                     color: Theme.dim
                     anchors.verticalCenter: parent.verticalCenter
