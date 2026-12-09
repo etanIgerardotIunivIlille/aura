@@ -6,6 +6,15 @@ Les versions 4.0 à 8.0 ont été développées localement, avant la publication
 dépôt : leurs dates sont celles du développement, pas celles de publications
 GitHub. Il n'existe pas de tag pour ces versions.
 
+## 8.2 — 2026-12-09
+
+- L'installation du shell est atomique : les fichiers sont montés à côté puis
+  basculés d'un seul mouvement. Un `Ctrl+C` en cours de route ne laisse plus
+  d'installation à moitié écrite — l'interface en place reste intacte
+- L'installeur vérifie en fin de course les trois voies du démarrage
+  automatique et dit laquelle est en place
+- Les scripts ne sont plus copiés deux fois
+
 ## 8.1 — 2026-12-09
 
 Passe de correction sur la présentation et la robustesse, sans changement de

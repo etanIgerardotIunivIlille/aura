@@ -212,10 +212,28 @@ else
     warn "qmllint absent : syntaxe non vérifiée (paquet qt6-declarative)"
 fi
 
-cp -r "$SRC"/*.qml "$SRC"/qmldir "$DEST"/
-cp -f "$SRC"/lint.sh "$DEST"/ 2>/dev/null && chmod +x "$DEST"/lint.sh
-cp -f "$SRC"/grain.png "$DEST"/ 2>/dev/null || true
-cp -f "$SRC"/LICENSE "$SRC"/THIRD-PARTY-LICENSES.md "$SRC"/README.md "$DEST"/ 2>/dev/null || true
+STAGE="$DEST.nouveau"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+
+abandon() {
+    rm -rf "$STAGE"
+    echo
+    warn "Installation interrompue."
+    if [ -d "$DEST" ]; then
+        warn "Ton interface actuelle est intacte : rien n'a été remplacé."
+    else
+        warn "Aucune interface n'était installée, aucune ne l'est."
+    fi
+    exit 130
+}
+trap abandon INT TERM
+
+cp "$SRC"/*.qml "$SRC"/qmldir "$STAGE"/
+cp "$SRC"/lint.sh "$SRC"/start.sh "$SRC"/screenshot.sh "$STAGE"/
+chmod +x "$STAGE"/lint.sh "$STAGE"/start.sh "$STAGE"/screenshot.sh
+cp "$SRC"/grain.png "$STAGE"/ 2>/dev/null || true
+cp "$SRC"/LICENSE "$SRC"/THIRD-PARTY-LICENSES.md "$SRC"/README.md "$STAGE"/ 2>/dev/null || true
 IDLE_CONF="$HOME/.config/hypr/hypridle.conf"
 if [ ! -f "$IDLE_CONF" ]; then
     mkdir -p "$HOME/.config/hypr"
@@ -289,9 +307,6 @@ if [ -f "$SRC/hypr/hyprlock.conf" ]; then
     fi
 fi
 
-cp -f "$SRC"/start.sh "$SRC"/screenshot.sh "$DEST"/
-chmod +x "$DEST"/start.sh "$DEST"/screenshot.sh
-
 HYPRLUA="$HOME/.config/hypr/hyprland.lua"
 if [ -f "$HYPRLUA" ] && grep -q "pgrep -f 'quickshell" "$HYPRLUA"; then
     cp "$HYPRLUA" "$HYPRLUA.bak-$(date +%s)"
@@ -320,6 +335,19 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 
 mkdir -p "$HOME/Images/Captures" "$HOME/Vidéos" 2>/dev/null
+
+if [ ! -f "$STAGE/shell.qml" ] || [ ! -f "$STAGE/qmldir" ]; then
+    rm -rf "$STAGE"
+    warn "La copie est incomplète. Rien n'a été remplacé."
+    exit 1
+fi
+
+rm -rf "$DEST.ancien"
+[ -d "$DEST" ] && mv "$DEST" "$DEST.ancien"
+mv "$STAGE" "$DEST"
+rm -rf "$DEST.ancien"
+trap - INT TERM
+ok "Shell installé d'un bloc"
 
 UNIT_DIR="$HOME/.config/systemd/user"
 mkdir -p "$UNIT_DIR"
@@ -436,9 +464,52 @@ for c in /sys/class/drm/card*/device/gpu_busy_percent; do
     break
 done
 
-printf "\n%s%s  Terminé.%s\n\n" "$BOLD" "$GREEN" "$OFF"
-printf "  %sDans une session Hyprland :%s\n" "$DIM" "$OFF"
-printf "    quickshell -p ~/.config/quickshell/aura-shell\n\n"
-printf "  %sDéveloppement (rechargement à chaud, erreurs affichées) :%s\n" "$DIM" "$OFF"
+printf "\n%s%s  Vérification du démarrage automatique%s\n\n" "$BOLD" "$BLUE" "$OFF"
+
+BOOT_OK=0
+
+if [ -f "$HYPRLUA" ] && grep -q '^require("aura")' "$HYPRLUA"; then
+    ok "hyprland.lua appelle aura.lua — voie principale"
+    BOOT_OK=1
+elif [ -f "$HOME/.config/hypr/hyprland.conf" ] \
+     && grep -q "aura.conf" "$HOME/.config/hypr/hyprland.conf"; then
+    ok "hyprland.conf inclut aura.conf — voie principale"
+    BOOT_OK=1
+else
+    warn "Aucune voie principale : ni require(\"aura\"), ni source aura.conf"
+fi
+
+if command -v systemctl >/dev/null 2>&1 \
+   && systemctl --user is-enabled aura-shell.service >/dev/null 2>&1; then
+    ok "Service systemd activé — filet de sécurité"
+    BOOT_OK=1
+else
+    warn "Service systemd non activé"
+fi
+
+if [ -f "$DEST/shell.qml" ] && [ -f "$DEST/qmldir" ] && [ -x "$DEST/start.sh" ]; then
+    ok "Shell en place dans $DEST"
+else
+    warn "Fichiers manquants dans $DEST"
+    BOOT_OK=0
+fi
+
+if [ -f "$USERCFG/settings.json" ]; then
+    ok "Réglages conservés dans $USERCFG"
+fi
+
+echo
+if [ "$BOOT_OK" = 1 ]; then
+    printf "%s%s  Terminé. Aura reviendra à chaque démarrage.%s\n\n" "$BOLD" "$GREEN" "$OFF"
+else
+    printf "%s%s  Terminé, mais le démarrage automatique n'est pas garanti.%s\n\n" \
+        "$BOLD" "$PURPLE" "$OFF"
+    printf "  %sAjoute cette ligne en tête de ~/.config/hypr/hyprland.lua :%s\n" "$DIM" "$OFF"
+    printf "    require(\"aura\")\n\n"
+fi
+
+printf "  %sPour lancer maintenant, sans redémarrer :%s\n" "$DIM" "$OFF"
+printf "    ~/.config/quickshell/aura-shell/start.sh --restart\n\n"
+printf "  %sDéveloppement (erreurs affichées dans le terminal) :%s\n" "$DIM" "$OFF"
 printf "    qs -p ~/.config/quickshell/aura-shell\n\n"
-printf "  %sRaccourcis :%s  Super+Espace lanceur · Super+C contrôle · Super+G mode Jeu\n\n" "$DIM" "$OFF"
+printf "  %sRaccourcis :%s  Super+Espace lanceur · Super+I paramètres · Super+K aide\n\n" "$DIM" "$OFF"

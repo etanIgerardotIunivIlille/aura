@@ -8,7 +8,7 @@ import QtQuick
 
 Singleton {
     readonly property string appName: "Aura"
-    readonly property string version: "8.1"
+    readonly property string version: "8.2"
     readonly property string owner:   "Etan Gerardot"
     readonly property string copyright: "Copyright © 2026 Etan Gerardot — GPL-3.0-or-later"
     readonly property string contact: "etangerardot900@gmail.com"

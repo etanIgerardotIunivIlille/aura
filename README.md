@@ -8,7 +8,7 @@ Barre, dock, lanceur, notifications, panneaux de réglages — construits à la 
 par-dessus [Hyprland](https://hyprland.org) avec
 [Quickshell](https://quickshell.org).
 
-![Version](https://img.shields.io/badge/version-8.1-5e9eff)
+![Version](https://img.shields.io/badge/version-8.2-5e9eff)
 ![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-5e9eff)
 ![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%C2%B7%20Wayland-111)
 
